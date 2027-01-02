@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public class Main {
-    static final String VERSION = "0.4.1";
+    static final String VERSION = "0.5.0";
     private static final Set<String> SKIP = Set.of(".git", "target", "build", "node_modules", "out");
     private static final String IGNORE_MARKER = "spring-check:ignore";
     private static final String IGNORE_FILE_MARKER = IGNORE_MARKER + "-file";

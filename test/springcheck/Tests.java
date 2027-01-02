@@ -80,6 +80,7 @@ public class Tests {
         secretInLog();
         autowiredStatic();
         headersDisabled();
+        frameOptionsDisabled();
         missingFolder();
         optionalPrimitiveParam();
         healthDetails();
@@ -92,7 +93,7 @@ public class Tests {
         enableWebMvc();
         formatInLog();
         plainHttpUrl();
-        frameOptionsDisabled();
+        jacksonDefaultTyping();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) {
             System.exit(1);
@@ -468,6 +469,23 @@ public class Tests {
                 "String example = \"@RequestParam(required = false) int page\";");
         same("skips test code", false, rule.checks("src/test/java/ItemControllerTest.java"));
         same("checks controller files", true, rule.checks(file));
+    }
+
+    private static void jacksonDefaultTyping() {
+        Rule rule = new JacksonDefaultTypingRule();
+        String file = "src/main/java/JsonConfig.java";
+        finds("enable default typing", rule, file, "mapper.enableDefaultTyping();", 1);
+        finds("enable with typing kind", rule, file,
+                "mapper.enableDefaultTyping(ObjectMapper.DefaultTyping.NON_FINAL);", 1);
+        finds("activate with laissez faire", rule, file,
+                "mapper.activateDefaultTyping(LaissezFaireSubTypeValidator.instance);", 1);
+        findsNothing("activate with basic validator", rule, file,
+                "mapper.activateDefaultTyping(BasicPolymorphicTypeValidator.builder().allowIfSubType(\"com.app.\").build());");
+        findsNothing("comment", rule, file, "// mapper.enableDefaultTyping();");
+        findsNothing("text in a string", rule, file,
+                "String a = \"mapper.enableDefaultTyping()\";");
+        same("skips test code", false, rule.checks("src/test/java/JsonConfigTest.java"));
+        same("checks java files", true, rule.checks(file));
     }
 
     private static void systemOut() {
@@ -1780,6 +1798,27 @@ public class Tests {
         same("checks service files", true, rule.checks(file));
     }
   
+    private static void frameOptionsDisabled() {
+        Rule rule = new FrameOptionsDisabledRule();
+        String file = "src/main/java/SecurityConfig.java";
+        finds("lambda disable", rule, file,
+                "http.headers(headers -> headers.frameOptions(frame -> frame.disable()));", 1);
+        finds("method reference disable", rule, file,
+                "http.headers(headers -> headers.frameOptions(FrameOptionsConfig::disable));", 1);
+        finds("chained disable", rule, file,
+                "http.headers().frameOptions().disable();", 1);
+        findsNothing("lambda sameOrigin", rule, file,
+                "http.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));");
+        findsNothing("chained sameOrigin", rule, file,
+                "http.headers().frameOptions().sameOrigin();");
+        findsNothing("comment", rule, file,
+                "// http.headers().frameOptions().disable();");
+        findsNothing("text in a string", rule, file,
+                "String sample = \"frameOptions().disable()\";");
+        same("checks main code", true, rule.checks(file));
+        same("skips test code", false, rule.checks("src/test/java/SecurityConfigTest.java"));
+    }
+
     private static void headersDisabled() {
         Rule rule = new HeadersDisabledRule();
         String file = "src/main/java/SecurityConfig.java";
@@ -1923,27 +1962,6 @@ public class Tests {
                 jpaImport + "// @Query(\"delete from User u\")\nint deleteInactive();");
         same("skips test java files", false, rule.checks("src/test/java/UserRepositoryTest.java"));
         same("checks main java files", true, rule.checks(file));
-    }
-
-    private static void frameOptionsDisabled() {
-        Rule rule = new FrameOptionsDisabledRule();
-        String file = "src/main/java/SecurityConfig.java";
-        finds("lambda disable", rule, file,
-                "http.headers(headers -> headers.frameOptions(frame -> frame.disable()));", 1);
-        finds("method reference disable", rule, file,
-                "http.headers(headers -> headers.frameOptions(FrameOptionsConfig::disable));", 1);
-        finds("chained disable", rule, file,
-                "http.headers().frameOptions().disable();", 1);
-        findsNothing("lambda sameOrigin", rule, file,
-                "http.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));");
-        findsNothing("chained sameOrigin", rule, file,
-                "http.headers().frameOptions().sameOrigin();");
-        findsNothing("comment", rule, file,
-                "// http.headers().frameOptions().disable();");
-        findsNothing("text in a string", rule, file,
-                "String sample = \"frameOptions().disable()\";");
-        same("checks main code", true, rule.checks(file));
-        same("skips test code", false, rule.checks("src/test/java/SecurityConfigTest.java"));
     }
 
     private static void plainHttpUrl() {

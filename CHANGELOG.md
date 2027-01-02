@@ -4,6 +4,8 @@ All notable changes to Spring Check are listed here. The project uses [semantic 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
 ### Added
 
 - `frame-options-disabled`: frame options turned off, so another site can frame your pages (#201 by @kekee0724).

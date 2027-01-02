@@ -47,6 +47,7 @@ public class Rules {
                 new OpenCorsRule(),
                 new AutowiredStaticRule(),
                 new HeadersDisabledRule(),
+                new FrameOptionsDisabledRule(),
                 new SwaggerInProdRule(),
                 new ProfileInProfileFileRule(),
                 new OptionalPrimitiveParamRule(),
@@ -65,6 +66,6 @@ public class Rules {
                 new CachedThreadPoolRule(),
                 new QueryWithoutModifyingRule(),
                 new PlainHttpUrlRule(),
-                new FrameOptionsDisabledRule());
+                new JacksonDefaultTypingRule());
     }
 }
