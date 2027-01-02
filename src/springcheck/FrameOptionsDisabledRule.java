@@ -9,7 +9,7 @@ public class FrameOptionsDisabledRule implements Rule {
             "\\.frameOptions\\s*\\(\\s*(?:"
                     + "\\)\\s*\\.\\s*disable\\s*\\("
                     + "|(\\w+)\\s*->\\s*\\1\\s*\\.\\s*disable\\s*\\("
-                    + "|[\\w.]+\\s*::\\s*disable\\s*\\\\)"
+                    + "|[\\w.]+\\s*::\\s*disable\\s*\\)"
                     + ")");
     // Characters are matched too, so that '"' does not look like the start of a string.
     private static final Pattern TEXT = Pattern.compile("\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])++'");
