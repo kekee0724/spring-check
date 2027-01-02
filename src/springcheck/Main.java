@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -14,13 +15,13 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public class Main {
-    static final String VERSION = "0.4.1";
+    static final String VERSION = "0.5.0";
     private static final Set<String> SKIP = Set.of(".git", "target", "build", "node_modules", "out");
     private static final String IGNORE_MARKER = "spring-check:ignore";
     private static final String IGNORE_FILE_MARKER = IGNORE_MARKER + "-file";
     private static final Pattern INLINE_IGNORE = Pattern.compile(IGNORE_MARKER + "(?!-file)");
     private static final Set<String> FORMATS = Set.of("text", "json", "sarif");
-    private static final String USAGE = "Usage: java -cp out springcheck.Main [--format text|json|sarif] [--list-rules] [--version] [folder]";
+    private static final String USAGE = "Usage: java -cp out springcheck.Main [--format text|json|sarif] [--changed-since ref] [--list-rules] [--version] [folder]";
 
     static List<String> listRules() {
         return Rules.all().stream()
@@ -30,7 +31,7 @@ public class Main {
     }
 
     /** The command line after parse(). */
-    record Arguments(String format, boolean listRules, boolean version, String folder) {
+    record Arguments(String format, boolean listRules, boolean version, String folder, String changedSince) {
     }
 
     public static void main(String[] args) throws IOException {
@@ -69,7 +70,7 @@ public class Main {
             System.exit(2);
             return;
         }
-        List<Problem> problems = checkOrExit(root);
+        List<Problem> problems = checkOrExit(root, arguments.changedSince());
         // Json and SARIF keep stdout for the document alone, so the counts and the summary go to stderr.
         PrintStream summary = "text".equals(format) ? System.out : System.err;
         if ("json".equals(format)) {
@@ -100,6 +101,7 @@ public class Main {
         boolean listRules = false;
         boolean version = false;
         String folder = null;
+        String changedSince = null;
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];
             if ("--format".equals(arg)) {
@@ -113,6 +115,14 @@ public class Main {
                 if (!FORMATS.contains(format)) {
                     throw new IllegalArgumentException("Unknown format '" + format + "'. Use text, json or sarif.");
                 }
+            } else if ("--changed-since".equals(arg)) {
+                if (changedSince != null) {
+                    throw new IllegalArgumentException("--changed-since is given more than once.");
+                }
+                if (++i == args.length || args[i].isBlank() || args[i].startsWith("-")) {
+                    throw new IllegalArgumentException("--changed-since needs a Git ref.");
+                }
+                changedSince = args[i];
             } else if ("--version".equals(arg)) {
                 version = true;
             } else if ("--list-rules".equals(arg)) {
@@ -130,7 +140,7 @@ public class Main {
             // SARIF is a scan result; a list of rule names has no SARIF form.
             throw new IllegalArgumentException("--list-rules does not take --format sarif. Use text or json.");
         }
-        return new Arguments(format == null ? "text" : format, listRules, version, folder == null ? "." : folder);
+        return new Arguments(format == null ? "text" : format, listRules, version, folder == null ? "." : folder, changedSince);
     }
 
     /** Prints on stdout as UTF-8, whatever the platform's default encoding is. */
@@ -148,10 +158,17 @@ public class Main {
         return counts;
     }
 
-    /** check(), except that a bad .spring-check file prints its message and exits with code 2. */
-    private static List<Problem> checkOrExit(Path root) throws IOException {
+    private static List<Problem> checkOrExit(Path root, String ref) throws IOException {
+        Set<Path> changed;
         try {
-            return check(root);
+            changed = ref == null ? null : changedFiles(root, ref);
+        } catch (IOException error) {
+            System.err.println("spring-check: --changed-since " + ref + ": " + error.getMessage());
+            System.exit(2);
+            return List.of();
+        }
+        try {
+            return check(root, changed);
         } catch (ProjectConfig.ConfigException error) {
             System.err.println(error.getMessage());
             System.exit(2);
@@ -159,12 +176,44 @@ public class Main {
         }
     }
 
+    private static Set<Path> changedFiles(Path root, String ref) throws IOException {
+        Path dir = Files.isDirectory(root) ? root : root.toAbsolutePath().getParent();
+        Set<Path> paths = new HashSet<>();
+        // Git diff includes staged and unstaged edits, but knows nothing about untracked files.
+        paths.addAll(gitPaths(dir, "git", "diff", "--relative", "--name-only", "-z", ref, "--", "."));
+        paths.addAll(gitPaths(dir, "git", "ls-files", "--others", "--exclude-standard", "-z", "--", "."));
+        return paths;
+    }
+
+    private static List<Path> gitPaths(Path dir, String... command) throws IOException {
+        Process git = new ProcessBuilder(command).directory(dir.toFile())
+                .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        try (var stdout = git.getInputStream()) {
+            String output = new String(stdout.readAllBytes(), StandardCharsets.UTF_8);
+            if (git.waitFor() != 0) {
+                throw new IOException("Git failed in " + dir + ". Check the repository and ref.");
+            }
+            return Stream.of(output.split("\0")).filter(name -> !name.isEmpty())
+                    .map(name -> dir.resolve(name).toAbsolutePath().normalize()).toList();
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while running Git.", error);
+        } finally {
+            git.destroy();
+        }
+    }
+
     static List<Problem> check(Path root) throws IOException {
+        return check(root, null);
+    }
+
+    static List<Problem> check(Path root, Set<Path> changed) throws IOException {
         Set<String> disabled = ProjectConfig.disabledRules(root);
         List<Rule> rules = Rules.all().stream().filter(rule -> !disabled.contains(rule.name())).toList();
         List<Path> files;
         try (Stream<Path> stream = Files.walk(root)) {
-            files = stream.filter(Files::isRegularFile).filter(file -> !skipped(root, file)).sorted().toList();
+            files = stream.filter(file -> changed == null || changed.contains(file.toAbsolutePath().normalize()))
+                    .filter(Files::isRegularFile).filter(file -> !skipped(root, file)).sorted().toList();
         }
         List<Problem> problems = new ArrayList<>();
         for (Path file : files) {

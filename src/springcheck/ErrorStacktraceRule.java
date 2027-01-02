@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 public class ErrorStacktraceRule implements Rule {
-    private static final Pattern PROPERTY = setting("server\\.error\\.include-?stacktrace");
-    private static final Pattern YAML = setting("(?:(?:server\\.)?error\\.)?include-?stacktrace");
+    private static final Pattern PROPERTY = setting("(?:server|spring\\.web)\\.error\\.include-?stacktrace");
+    private static final Pattern YAML = setting("(?:(?:(?:server|spring\\.web)\\.)?error\\.)?include-?stacktrace");
 
     @Override
     public String name() {
