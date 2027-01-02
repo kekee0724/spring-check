@@ -64,6 +64,7 @@ public class Tests {
         showSql();
         staticDateFormat();
         threadSleep();
+        newThread();
         cachedThreadPool();
         permitAllPaths();
         openActuator();
@@ -92,7 +93,7 @@ public class Tests {
         enableWebMvc();
         formatInLog();
         plainHttpUrl();
-        newThread();
+        jacksonDefaultTyping();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) {
             System.exit(1);
@@ -468,6 +469,23 @@ public class Tests {
                 "String example = \"@RequestParam(required = false) int page\";");
         same("skips test code", false, rule.checks("src/test/java/ItemControllerTest.java"));
         same("checks controller files", true, rule.checks(file));
+    }
+
+    private static void jacksonDefaultTyping() {
+        Rule rule = new JacksonDefaultTypingRule();
+        String file = "src/main/java/JsonConfig.java";
+        finds("enable default typing", rule, file, "mapper.enableDefaultTyping();", 1);
+        finds("enable with typing kind", rule, file,
+                "mapper.enableDefaultTyping(ObjectMapper.DefaultTyping.NON_FINAL);", 1);
+        finds("activate with laissez faire", rule, file,
+                "mapper.activateDefaultTyping(LaissezFaireSubTypeValidator.instance);", 1);
+        findsNothing("activate with basic validator", rule, file,
+                "mapper.activateDefaultTyping(BasicPolymorphicTypeValidator.builder().allowIfSubType(\"com.app.\").build());");
+        findsNothing("comment", rule, file, "// mapper.enableDefaultTyping();");
+        findsNothing("text in a string", rule, file,
+                "String a = \"mapper.enableDefaultTyping()\";");
+        same("skips test code", false, rule.checks("src/test/java/JsonConfigTest.java"));
+        same("checks java files", true, rule.checks(file));
     }
 
     private static void systemOut() {
@@ -1453,6 +1471,27 @@ public class Tests {
         same("skips test files", false, rule.checks("src/test/java/DateUtilsTest.java"));
     }
 
+    private static void newThread() {
+        Rule rule = new NewThreadRule();
+        String file = "src/main/java/MailService.java";
+        finds("new thread started", rule, file,
+                "new Thread(() -> sendMail(user)).start();", 1);
+        finds("new thread assigned", rule, file,
+                "Thread worker = new Thread(task);", 1);
+        findsNothing("executor submit", rule, file,
+                "executor.submit(() -> sendMail(user));");
+        findsNothing("current thread", rule, file,
+                "Thread.currentThread().interrupt();");
+        findsNothing("shutdown hook", rule, file,
+                "Runtime.getRuntime().addShutdownHook(new Thread(this::close));");
+        findsNothing("comment", rule, file,
+                "// new Thread(task).start();");
+        findsNothing("text in a string", rule, file,
+                "String sample = \"new Thread(task)\";");
+        same("checks main code", true, rule.checks(file));
+        same("skips test code", false, rule.checks("src/test/java/MailServiceTest.java"));
+    }
+
     private static void threadSleep() {
         Rule rule = new ThreadSleepRule();
         String serviceFile = "src/main/java/OrderService.java";
@@ -1923,27 +1962,6 @@ public class Tests {
                 jpaImport + "// @Query(\"delete from User u\")\nint deleteInactive();");
         same("skips test java files", false, rule.checks("src/test/java/UserRepositoryTest.java"));
         same("checks main java files", true, rule.checks(file));
-    }
-
-    private static void newThread() {
-        Rule rule = new NewThreadRule();
-        String file = "src/main/java/MailService.java";
-        finds("new thread started", rule, file,
-                "new Thread(() -> sendMail(user)).start();", 1);
-        finds("new thread assigned", rule, file,
-                "Thread worker = new Thread(task);", 1);
-        findsNothing("executor submit", rule, file,
-                "executor.submit(() -> sendMail(user));");
-        findsNothing("current thread", rule, file,
-                "Thread.currentThread().interrupt();");
-        findsNothing("shutdown hook", rule, file,
-                "Runtime.getRuntime().addShutdownHook(new Thread(this::close));");
-        findsNothing("comment", rule, file,
-                "// new Thread(task).start();");
-        findsNothing("text in a string", rule, file,
-                "String sample = \"new Thread(task)\";");
-        same("checks main code", true, rule.checks(file));
-        same("skips test code", false, rule.checks("src/test/java/MailServiceTest.java"));
     }
 
     private static void plainHttpUrl() {

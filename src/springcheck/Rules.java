@@ -35,6 +35,7 @@ public class Rules {
                 new ShowSqlRule(),
                 new StaticDateFormatRule(),
                 new ThreadSleepRule(),
+                new NewThreadRule(),
                 new PermitAllPathsRule(),
                 new OpenActuatorRule(),
                 new SystemExitRule(),
@@ -65,6 +66,6 @@ public class Rules {
                 new CachedThreadPoolRule(),
                 new QueryWithoutModifyingRule(),
                 new PlainHttpUrlRule(),
-                new NewThreadRule());
+                new JacksonDefaultTypingRule());
     }
 }

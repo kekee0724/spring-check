@@ -4,6 +4,8 @@ All notable changes to Spring Check are listed here. The project uses [semantic 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
 ### Added
 
 - `new-thread`: `new Thread(...)` in application code, which has no upper limit (#202 by @kekee0724).
