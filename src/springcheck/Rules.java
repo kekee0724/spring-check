@@ -53,6 +53,7 @@ public class Rules {
                 new HealthDetailsRule(),
                 new CsrfDisabledRule(),
                 new OptionalFieldRule(),
+                new MoneyAsDoubleRule(),
                 new FinalTransactionalRule(),
                 new ReadOnlyWriteRule(),
                 new WeakBcryptRule(),
@@ -65,6 +66,6 @@ public class Rules {
                 new CachedThreadPoolRule(),
                 new QueryWithoutModifyingRule(),
                 new PlainHttpUrlRule(),
-                new MoneyAsDoubleRule());
+                new JacksonDefaultTypingRule());
     }
 }

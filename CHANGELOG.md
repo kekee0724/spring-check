@@ -4,6 +4,8 @@ All notable changes to Spring Check are listed here. The project uses [semantic 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
 ### Added
 
 - `money-as-double`: a `double` or `float` money field in an `@Entity` (#200 by @kekee0724).

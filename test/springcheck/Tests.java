@@ -87,12 +87,13 @@ public class Tests {
         csrfDisabled();
         queryWithoutModifying();
         optionalField();
+        moneyAsDouble();
         readOnlyWrite();
         weakBcrypt();
         enableWebMvc();
         formatInLog();
         plainHttpUrl();
-        moneyAsDouble();
+        jacksonDefaultTyping();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) {
             System.exit(1);
@@ -468,6 +469,23 @@ public class Tests {
                 "String example = \"@RequestParam(required = false) int page\";");
         same("skips test code", false, rule.checks("src/test/java/ItemControllerTest.java"));
         same("checks controller files", true, rule.checks(file));
+    }
+
+    private static void jacksonDefaultTyping() {
+        Rule rule = new JacksonDefaultTypingRule();
+        String file = "src/main/java/JsonConfig.java";
+        finds("enable default typing", rule, file, "mapper.enableDefaultTyping();", 1);
+        finds("enable with typing kind", rule, file,
+                "mapper.enableDefaultTyping(ObjectMapper.DefaultTyping.NON_FINAL);", 1);
+        finds("activate with laissez faire", rule, file,
+                "mapper.activateDefaultTyping(LaissezFaireSubTypeValidator.instance);", 1);
+        findsNothing("activate with basic validator", rule, file,
+                "mapper.activateDefaultTyping(BasicPolymorphicTypeValidator.builder().allowIfSubType(\"com.app.\").build());");
+        findsNothing("comment", rule, file, "// mapper.enableDefaultTyping();");
+        findsNothing("text in a string", rule, file,
+                "String a = \"mapper.enableDefaultTyping()\";");
+        same("skips test code", false, rule.checks("src/test/java/JsonConfigTest.java"));
+        same("checks java files", true, rule.checks(file));
     }
 
     private static void systemOut() {
@@ -1862,6 +1880,25 @@ public class Tests {
             "// @Transactional(readOnly = true)\npublic void saveOrder() {}");
 }
 
+    private static void moneyAsDouble() {
+        Rule rule = new MoneyAsDoubleRule();
+        String file = "src/main/java/Order.java";
+        finds("double price in entity", rule, file,
+                "@Entity\npublic class Order {\n    private double totalPrice;\n}", 3);
+        finds("Float amount in entity", rule, file,
+                "@Entity\npublic class Order {\n    private Float amount;\n}", 3);
+        findsNothing("BigDecimal price in entity", rule, file,
+                "@Entity\npublic class Order {\n    private BigDecimal totalPrice;\n}");
+        findsNothing("double weight in entity", rule, file,
+                "@Entity\npublic class Order {\n    private double weight;\n}");
+        findsNothing("double price without entity", rule, file,
+                "public class PriceChart {\n    private double price;\n}");
+        findsNothing("commented price in entity", rule, file,
+                "@Entity\npublic class Order {\n    // private double totalPrice;\n}");
+        same("checks main code", true, rule.checks(file));
+        same("skips test code", false, rule.checks("src/test/java/OrderTest.java"));
+    }
+
     private static void optionalField() {
         Rule rule = new OptionalFieldRule();
         String file = "src/main/java/User.java";
@@ -1923,25 +1960,6 @@ public class Tests {
                 jpaImport + "// @Query(\"delete from User u\")\nint deleteInactive();");
         same("skips test java files", false, rule.checks("src/test/java/UserRepositoryTest.java"));
         same("checks main java files", true, rule.checks(file));
-    }
-
-    private static void moneyAsDouble() {
-        Rule rule = new MoneyAsDoubleRule();
-        String file = "src/main/java/Order.java";
-        finds("double price in entity", rule, file,
-                "@Entity\npublic class Order {\n    private double totalPrice;\n}", 3);
-        finds("Float amount in entity", rule, file,
-                "@Entity\npublic class Order {\n    private Float amount;\n}", 3);
-        findsNothing("BigDecimal price in entity", rule, file,
-                "@Entity\npublic class Order {\n    private BigDecimal totalPrice;\n}");
-        findsNothing("double weight in entity", rule, file,
-                "@Entity\npublic class Order {\n    private double weight;\n}");
-        findsNothing("double price without entity", rule, file,
-                "public class PriceChart {\n    private double price;\n}");
-        findsNothing("commented price in entity", rule, file,
-                "@Entity\npublic class Order {\n    // private double totalPrice;\n}");
-        same("checks main code", true, rule.checks(file));
-        same("skips test code", false, rule.checks("src/test/java/OrderTest.java"));
     }
 
     private static void plainHttpUrl() {
