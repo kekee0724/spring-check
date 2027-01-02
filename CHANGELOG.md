@@ -8,12 +8,6 @@ All notable changes to Spring Check are listed here. The project uses [semantic 
 
 ### Added
 
-- `new-thread`: `new Thread(...)` in application code, which has no upper limit (#202 by @kekee0724).
-
-## [0.5.0] - 2026-12-29
-
-### Added
-
 - `optional-field`: `Optional` used as a field or a method parameter (#144 by @rajumuke-dev).
 - `final-transactional`: `@Transactional` on a `final` method, which Spring ignores (#145 by @gautam-parmar-ai).
 - `readonly-write`: a method with `@Transactional(readOnly = true)` that seems to write (#151 by @Anas-Sd).
